@@ -1,4 +1,5 @@
 export const CENTER = [-64.7296, -21.5355];
+export const FIRE_STATION_ORIGIN = [-64.7193969857143, -21.530116757142856];
 export const EMPTY = () => ({ type: 'FeatureCollection', features: [] });
 export const fc = features => ({ type: 'FeatureCollection', features });
 export const point = (coordinates, properties = {}) => ({ type:'Feature', properties, geometry:{type:'Point', coordinates} });

@@ -1,4 +1,4 @@
-import {CENTER,EMPTY,fc,point,line,distance,inBoundary,parseFirms,ellipse,roadsGeoJSON,buildGraph,route} from './core.js';
+import {CENTER,FIRE_STATION_ORIGIN,EMPTY,fc,point,line,distance,inBoundary,parseFirms,ellipse,roadsGeoJSON,buildGraph,route} from './core.js';
 import {ageLabel,tickSimulation} from './analysis.js';
 import {TerritoryLayers} from './layers.js';
 import {predictSpread} from './prediction.js';
@@ -6,8 +6,8 @@ import {spreadGeometry} from './spread.js';
 import {installImageryProtocol,IMAGERY_TILES} from './imagery.js';
 import {IncidentWorkspace} from './workspace.js';
 const $=id=>document.getElementById(id);
-const state={mode:'live',fires:EMPTY(),demo:EMPTY(),selected:null,boundary:null,roads:EMPTY(),imports:EMPTY(),blocked:new Set(),origin:CENTER,weather:null,weatherKey:null,offline:false,busy:false,liveRevision:0,weatherRevision:0,terrain:false,satellite:false,interaction:null,armed:false,audio:null,markers:[],originMarker:null,queryAt:null,feedKind:'none',map:null,ready:false,simulationCounter:0,analysis:null,outsideMask:null,layers:null};
-const mobileState={users:[],markers:new Map(),photos:[],photoMarkers:new Map(),refreshing:false};
+const state={mode:'live',fires:EMPTY(),demo:EMPTY(),selected:null,boundary:null,roads:EMPTY(),imports:EMPTY(),blocked:new Set(),origin:[...FIRE_STATION_ORIGIN],weather:null,weatherKey:null,offline:false,busy:false,liveRevision:0,weatherRevision:0,terrain:false,satellite:false,interaction:null,armed:false,audio:null,markers:[],originMarker:null,queryAt:null,feedKind:'none',map:null,ready:false,simulationCounter:0,analysis:null,outsideMask:null,layers:null};
+const mobileState={users:[],markers:new Map(),photos:[],photoMarkers:new Map(),photosVisible:true,refreshing:false};
 const formatDate=value=>new Intl.DateTimeFormat('es-BO',{timeZone:'America/La_Paz',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(value));
 const bearingName=n=>['N','NE','E','SE','S','SO','O','NO'][Math.round(n/45)%8];
 const coordinate=p=>`${p[1].toFixed(5)}, ${p[0].toFixed(5)}`;
@@ -111,7 +111,7 @@ async function selectFocus(f){
  state.selected=f;state.interaction=null;if(state.mode!=='demo')state.livePrediction=newSimulation('Estimación desde la detección','#f4b766',f.properties.id);banner('');clearAnalysis();$('inspector').hidden=false;updateFocusMetadata();renderList();
  const coords=f.geometry.coordinates,p=f.properties;
  const sim=selectedSimulation();$('horizon').value=sim.horizon;$('horizon-value').textContent=sim.horizon+' min';if(p.kind!=='simulated')setSource('footprint',fc([ellipse(coords,p.scan*500,p.track*500,0)]));else renderSimulations();
- enableTerrain(true);state.map.easeTo({center:coords,zoom:13.5,pitch:62,duration:1100,padding:{right:window.innerWidth>760?300:0,left:0,top:0,bottom:0}});
+ state.map.easeTo({center:coords,zoom:13.5,pitch:state.terrain?48:0,duration:800,padding:{right:window.innerWidth>760?300:0,left:0,top:0,bottom:0}});
  if(predictionResults.has(sim)){if(sim.environment)showWeather(sim.environment,'ARCHIVO LOCAL');renderSimulations();return;}
  const weather=await loadWeather(coords);await runPrediction(f,sim,weather);
 }
@@ -146,7 +146,7 @@ function drawProjection(){
 function enableTerrain(enabled){
  if(!state.ready)return;
  state.terrain=enabled;$('terrain').setAttribute('aria-pressed',String(enabled));$('terrain').textContent=enabled?'◈ Relieve 3D activo':'◈ Relieve 3D';
- try{state.map.setTerrain(enabled?{source:'terrain-dem',exaggeration:1}:null);if(!enabled)state.map.easeTo({pitch:0,bearing:0,duration:700});else state.map.easeTo({pitch:60,duration:700});}catch(e){toast('No se pudo activar el relieve: '+e.message);}
+ try{state.map.setTerrain(enabled?{source:'terrain-dem',exaggeration:.65}:null);if(!enabled)state.map.easeTo({pitch:0,bearing:0,duration:500});else state.map.easeTo({pitch:48,duration:500});}catch(e){toast('No se pudo activar el relieve: '+e.message);}
 }
 function notifyNewFires(features){
  const seen=new Set(storage.get('seen')||[]);const now=Date.now();
@@ -227,6 +227,7 @@ function renderMobileUsers(){
 }
 function renderMobilePhotos(){
  if(!state.ready)return;
+ if(!mobileState.photosVisible){for(const marker of mobileState.photoMarkers.values())marker.remove();return;}
  const liveIds=new Set(mobileState.photos.map(f=>String(f.properties.id)));
  for(const [id,marker] of mobileState.photoMarkers)if(!liveIds.has(id)){marker.remove();mobileState.photoMarkers.delete(id);}
  for(const feature of mobileState.photos){
@@ -254,7 +255,7 @@ function mapClick(e){
   const id=String(hit.properties.id);state.blocked.has(id)?state.blocked.delete(id):state.blocked.add(id);renderBlocks();calculateRoute();return;
  }
  if(!inBoundary(coords,state.boundary)){toast('Selecciona un punto dentro del límite de Cercado, Tarija.');return;}
- if(state.interaction==='origin'){state.origin=coords;state.interaction=null;banner('');$('origin-label').textContent='Origen: '+coordinate(coords);state.originMarker?.remove();const el=document.createElement('div');el.className='origin-pin';state.originMarker=new maplibregl.Marker({element:el}).setLngLat(coords).addTo(state.map);calculateRoute();return;}
+ if(state.interaction==='origin'){state.origin=coords;state.interaction=null;banner('');$('origin-label').textContent='Origen personalizado: '+coordinate(coords);state.originMarker?.remove();const el=document.createElement('div');el.className='origin-pin';el.title='Origen personalizado';state.originMarker=new maplibregl.Marker({element:el}).setLngLat(coords).addTo(state.map);calculateRoute();return;}
  if(state.mode==='demo'){
   const count=++state.simulationCounter;
   const simulation=newSimulation('Escenario '+count,SIM_COLORS[(count-1)%SIM_COLORS.length],null);
@@ -265,7 +266,7 @@ function mapClick(e){
 function setupMap(){
  if(!window.maplibregl)throw new Error('La librería del mapa no se pudo cargar. Comprueba public/vendor.');
  installImageryProtocol(maplibregl,()=>{if(state.satellite){$('map-quality').hidden=false;$('map-quality').textContent='Imagen ampliada desde el detalle disponible en este sector.';}});
- const map=state.map=new maplibregl.Map({container:'map',center:CENTER,zoom:10.3,maxZoom:18,maxPitch:80,renderWorldCopies:false,attributionControl:true,style:{version:8,sources:{'base-osm':{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},'base-satellite':{type:'raster',tiles:[IMAGERY_TILES],tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'},'terrain-dem':{type:'raster-dem',url:'https://tiles.mapterhorn.com/tilejson.json',tileSize:512,encoding:'terrarium',maxzoom:12,attribution:'© <a href="https://mapterhorn.com/attribution">Mapterhorn</a>'}},layers:[{id:'background',type:'background',paint:{'background-color':'#e7eee8'}},{id:'base-osm',type:'raster',source:'base-osm',paint:{'raster-opacity':.9,'raster-saturation':-.15,'raster-brightness-min':.15,'raster-brightness-max':1}},{id:'base-satellite',type:'raster',source:'base-satellite',layout:{visibility:'none'},paint:{'raster-saturation':-.25,'raster-brightness-max':.95}}]}});
+ const map=state.map=new maplibregl.Map({container:'map',center:CENTER,zoom:10.3,maxZoom:18,maxPitch:58,maxTileCacheSize:128,maxTileCacheZoomLevels:4,renderWorldCopies:false,attributionControl:true,style:{version:8,sources:{'base-osm':{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},'base-satellite':{type:'raster',tiles:[IMAGERY_TILES],tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'},'terrain-dem':{type:'raster-dem',url:'https://tiles.mapterhorn.com/tilejson.json',tileSize:512,encoding:'terrarium',maxzoom:12,attribution:'© <a href="https://mapterhorn.com/attribution">Mapterhorn</a>'}},layers:[{id:'background',type:'background',paint:{'background-color':'#e7eee8'}},{id:'base-osm',type:'raster',source:'base-osm',paint:{'raster-opacity':.9,'raster-saturation':-.15,'raster-brightness-min':.15,'raster-brightness-max':1}},{id:'base-satellite',type:'raster',source:'base-satellite',layout:{visibility:'none'},paint:{'raster-saturation':-.25,'raster-brightness-max':.95,'raster-fade-duration':0,'raster-resampling':'linear'}}]}});
  map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
  map.on('zoomend',()=>{if(map.getZoom()<15)$('map-quality').hidden=true;});
  let tileWarned=false;map.on('error',e=>{console.warn('Map source:',e.error?.message);if(state.terrain&&e.sourceId==='terrain-dem'){if(!tileWarned){tileWarned=true;toast('El relieve 3D no está disponible: comprueba la conexión con Mapterhorn.');}}});
@@ -281,6 +282,7 @@ function setupMap(){
   map.addLayer({id:'roads-path-casing',type:'line',source:'roads',filter:['in',['get','highway'],['literal',['path','footway','track','steps','bridleway']]],paint:{'line-color':'#fff8df','line-width':['interpolate',['linear'],['zoom'],9,2.4,14,6.2],'line-opacity':.96}});
   map.addLayer({id:'roads-path',type:'line',source:'roads',filter:['in',['get','highway'],['literal',['path','footway','track','steps','bridleway']]],paint:{'line-color':'#d35d24','line-width':['interpolate',['linear'],['zoom'],9,1.4,14,4.3],'line-dasharray':[1.4,.9],'line-opacity':1}});
   $('paths-layer').onchange=()=>{const visibility=$('paths-layer').checked?'visible':'none';for(const id of ['roads-path-casing','roads-path'])map.setLayoutProperty(id,'visibility',visibility);};
+  $('photos-layer').onchange=()=>{mobileState.photosVisible=$('photos-layer').checked;renderMobilePhotos();};
   map.addLayer({id:'import-lines',type:'line',source:'imports',paint:{'line-color':'#c5aeef','line-width':3,'line-dasharray':[2,1]}});
   map.addLayer({id:'projection-fill',type:'fill',source:'projection',paint:{'fill-color':['coalesce',['get','color'],'#ebb35f'],'fill-opacity':.22}});
   map.addLayer({id:'projection-line',type:'line',source:'projection-border',paint:{'line-color':['coalesce',['get','color'],'#f2c175'],'line-width':1.5}});
@@ -297,6 +299,7 @@ function setupMap(){
   map.addSource('blockable',{type:'geojson',data:allRoads()});map.addLayer({id:'blocked-lines',type:'line',source:'blockable',filter:['in',['get','id'],['literal',[]]],paint:{'line-color':'#c94f48','line-width':5,'line-dasharray':[2,1]}});
   state.layers=new TerritoryLayers({state,getJSON,storage,toast,formatDate});state.layers.mount(map,state.analysis,state.outsideMask);state.workspace?.mount(map);
   const city=document.createElement('div');city.className='city-label';city.textContent='TARIJA';new maplibregl.Marker({element:city}).setLngLat(CENTER).addTo(map);
+  const origin=document.createElement('div');origin.className='origin-pin';origin.title=distance(state.origin,FIRE_STATION_ORIGIN)<1?'Origen de respuesta: Bomberos Voluntarios Guardianes de Sama':'Origen de respuesta personalizado';state.originMarker=new maplibregl.Marker({element:origin}).setLngLat(state.origin).addTo(map);
   renderMarkers();renderBlocks();drawProjection();renderMobileUsers();map.on('click',mapClick);map.on('mousemove',e=>{$('map-coordinate').textContent=coordinate([e.lngLat.lng,e.lngLat.lat]);});
   $('terrain').disabled=false;fitStudy();
  });

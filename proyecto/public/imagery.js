@@ -5,17 +5,18 @@ export const IMAGERY_TILES='imagery://world/{z}/{y}/{x}';
 // Missing children are cropped from the nearest available ancestor tile.
 export function installImageryProtocol(maplibre,onFallback=()=>{}){
  const cache=new Map();
- const remember=(key,value)=>{cache.delete(key);cache.set(key,value);if(cache.size>160)cache.delete(cache.keys().next().value);return value;};
+ const remember=(key,value)=>{cache.delete(key);cache.set(key,value);if(cache.size>384)cache.delete(cache.keys().next().value);return value;};
  async function tile(z,x,y,signal){
   const key=`${z}/${y}/${x}`;
-  if(cache.has(key)){const value=cache.get(key);return remember(key,value);}
-  // Same-origin adapter preserves the 404 status; Esri's missing-tile error
-  // pages do not have CORS headers even though its valid images do.
-  const response=await fetch(`${BASE}/${key}`,{signal});
-  if(response.status===404||response.status===204)return remember(key,null);
-  if(!response.ok)throw Error(`Fondo satelital: HTTP ${response.status}`);
-  if(!response.headers.get('content-type')?.startsWith('image/'))throw Error('La fuente satelital no devolvió una imagen.');
-  return remember(key,await response.arrayBuffer());
+  if(cache.has(key)){const value=await cache.get(key);return remember(key,value);}
+  const pending=(async()=>{
+   const response=await fetch(`${BASE}/${key}`,{signal});
+   if(response.status===404||response.status===204)return null;
+   if(!response.ok)throw Error(`Fondo satelital: HTTP ${response.status}`);
+   if(!response.headers.get('content-type')?.startsWith('image/'))throw Error('La fuente satelital no devolvió una imagen.');
+   return response.arrayBuffer();
+  })();remember(key,pending);
+  try{return remember(key,await pending);}catch(error){if(cache.get(key)===pending)cache.delete(key);throw error;}
  }
  const handler=async({url},controller)=>{
   const match=/^imagery:\/\/world\/(\d+)\/(\d+)\/(\d+)$/.exec(url);
@@ -31,11 +32,11 @@ export function installImageryProtocol(maplibre,onFallback=()=>{}){
    const bitmap=await createImageBitmap(new Blob([bytes]));
    try{
     signal.throwIfAborted();
-    const canvas=new OffscreenCanvas(256,256),ctx=canvas.getContext('2d');
+    const canvas=new OffscreenCanvas(256,256),ctx=canvas.getContext('2d',{alpha:false});
     const w=bitmap.width/scale,h=bitmap.height/scale;
     ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
     ctx.drawImage(bitmap,(requestedX%scale)*w,(requestedY%scale)*h,w,h,0,0,256,256);
-    const data=await(await canvas.convertToBlob({type:'image/png'})).arrayBuffer();
+    const data=await(await canvas.convertToBlob({type:'image/jpeg',quality:.9})).arrayBuffer();
     signal.throwIfAborted();onFallback({requestedZoom:requestedZ,availableZoom:z});
     return {data};
    }finally{bitmap.close();}

@@ -1,4 +1,4 @@
-import {EMPTY,fc,inBoundary} from './core.js';
+import {CENTER,FIRE_STATION_ORIGIN,EMPTY,fc,inBoundary} from './core.js';
 import {spreadGeometry} from './spread.js';
 import {incidentStore} from './incident-store.js';
 import {STATUSES,CATEGORIES,SENSITIVITY,affectedAssets,reachedHectares,variedWeather,restoreResult,jsonReplacer,validateFocus} from './incident-data.js';
@@ -87,7 +87,7 @@ export class IncidentWorkspace {
   const features=data.tracks?.features||[];if(!Array.isArray(features)||features.length>10000)throw Error('Demasiadas trazas en la sesión.');let points=0;
   for(const f of features){if(f.geometry?.type!=='LineString'||!Array.isArray(f.geometry.coordinates)||f.geometry.coordinates.length<2)throw Error('Traza inválida en la sesión.');for(const p of f.geometry.coordinates){points++;if(!Array.isArray(p)||p.length<2||!p.slice(0,2).every(Number.isFinite)||p[0]<-65.15||p[0]>-64.15||p[1]<-22||p[1]>-21.1)throw Error('Traza alejada de Cercado.');}if(points>500000)throw Error('Demasiados puntos de traza.');}
   if(!apply)return;
-  if(data.origin){this.state.origin=[...data.origin];$('origin-label').textContent='Origen recuperado: '+data.origin[1].toFixed(5)+', '+data.origin[0].toFixed(5);}
+  if(data.origin){const legacyDefault=Math.abs(data.origin[0]-CENTER[0])<1e-7&&Math.abs(data.origin[1]-CENTER[1])<1e-7;this.state.origin=legacyDefault?[...FIRE_STATION_ORIGIN]:[...data.origin];$('origin-label').textContent=legacyDefault?'Origen predeterminado: Bomberos Voluntarios Guardianes de Sama':'Origen recuperado: '+data.origin[1].toFixed(5)+', '+data.origin[0].toFixed(5);}
   for(const id of data.blocked||[])this.state.blocked.add(id);
   const known=new Set(this.state.imports.features.map(f=>f.properties?.id));for(const f of features)if(!known.has(f.properties?.id)){this.state.imports.features.push(structuredClone(f));known.add(f.properties?.id);}
   this.storage?.set('tracks',this.state.imports);

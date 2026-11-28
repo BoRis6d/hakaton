@@ -16,6 +16,6 @@ export async function imageryTile(path){
    tile={status:200,bytes:await r.arrayBuffer(),type,expires:Date.now()+3600000};
   }
  }
- cache.delete(key);cache.set(key,tile);if(cache.size>160)cache.delete(cache.keys().next().value);
+ cache.delete(key);cache.set(key,tile);if(cache.size>512)cache.delete(cache.keys().next().value);
  return new Response(tile.bytes,{status:tile.status,headers:{'Content-Type':tile.type,'Cache-Control':tile.status===200?'public, max-age=3600':'public, max-age=300','X-Content-Type-Options':'nosniff'}});
 }
