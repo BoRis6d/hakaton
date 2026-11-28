@@ -280,6 +280,7 @@ function setupMap(){
   map.addLayer({id:'roads-major',type:'line',source:'roads',filter:['!', ['in',['get','highway'],['literal',['path','footway','track','steps','bridleway']]]],paint:{'line-color':'#667c70','line-width':['interpolate',['linear'],['zoom'],9,.4,14,2],'line-opacity':.62}});
   map.addLayer({id:'roads-path-casing',type:'line',source:'roads',filter:['in',['get','highway'],['literal',['path','footway','track','steps','bridleway']]],paint:{'line-color':'#fff8df','line-width':['interpolate',['linear'],['zoom'],9,2.4,14,6.2],'line-opacity':.96}});
   map.addLayer({id:'roads-path',type:'line',source:'roads',filter:['in',['get','highway'],['literal',['path','footway','track','steps','bridleway']]],paint:{'line-color':'#d35d24','line-width':['interpolate',['linear'],['zoom'],9,1.4,14,4.3],'line-dasharray':[1.4,.9],'line-opacity':1}});
+  $('paths-layer').onchange=()=>{const visibility=$('paths-layer').checked?'visible':'none';for(const id of ['roads-path-casing','roads-path'])map.setLayoutProperty(id,'visibility',visibility);};
   map.addLayer({id:'import-lines',type:'line',source:'imports',paint:{'line-color':'#c5aeef','line-width':3,'line-dasharray':[2,1]}});
   map.addLayer({id:'projection-fill',type:'fill',source:'projection',paint:{'fill-color':['coalesce',['get','color'],'#ebb35f'],'fill-opacity':.22}});
   map.addLayer({id:'projection-line',type:'line',source:'projection-border',paint:{'line-color':['coalesce',['get','color'],'#f2c175'],'line-width':1.5}});
