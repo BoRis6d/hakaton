@@ -1,0 +1,21 @@
+# Secrets and machine-specific configuration
+.env
+.env.*
+!.env.example
+local.properties
+
+# Generated builds and caches
+.gradle/
+**/.gradle/
+**/build/
+*.apk
+.idea/
+
+# User-uploaded incident media
+proyecto/uploads/
+proyecto/.local/
+
+# Local dependencies and editor files
+node_modules/
+.DS_Store
+Thumbs.db

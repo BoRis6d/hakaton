@@ -1,0 +1,3 @@
+import {solveSpread} from './spread.js';
+const loaded=(async()=>{const landscape=await(await fetch('data/landscape.json')).json();const [l,d]=await Promise.all([fetch(landscape.landcover.url).then(r=>{if(!r.ok)throw Error('No se pudo leer el mapa de combustible.');return r.arrayBuffer();}),fetch(landscape.terrain.url).then(r=>{if(!r.ok)throw Error('No se pudo leer la elevación.');return r.arrayBuffer();})]);return {landscape,land:new Uint8Array(l),dem:new Int16Array(d)};})();
+self.onmessage=async({data})=>{try{const rasters=await loaded,result=solveSpread({...rasters,...data.input});self.postMessage({id:data.id,result},[result.indices.buffer,result.arrivals.buffer]);}catch(e){self.postMessage({id:data.id,error:e.message});}};

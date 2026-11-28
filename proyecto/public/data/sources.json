@@ -1,0 +1,24 @@
+{
+  "downloadedAt": "2026-10-28T01:30:31.067Z",
+  "boundary": {
+    "source": "geoBoundaries / GeoBolivia",
+    "year": 2015,
+    "license": "Public Domain",
+    "url": "https://www.geoboundaries.org/api/current/gbOpen/BOL/ADM2/",
+    "note": "El feature Cercado original agrupa provincias homónimas. Se aisló el polígono de Tarija."
+  },
+  "roads": {
+    "source": "OpenStreetMap via Geofabrik Bolivia",
+    "url": "https://download.geofabrik.de/south-america/bolivia.html",
+    "license": "ODbL 1.0",
+    "bbox": [
+      -65.01783382382793,
+      -21.888001638673384,
+      -64.30590439896591,
+      -21.216576465759882
+    ],
+    "ways": 11792,
+    "insidePoints": 172104,
+    "auxiliaryMarginDegrees": 0.02
+  }
+}

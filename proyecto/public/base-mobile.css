@@ -1,0 +1,23 @@
+.mobile-heading{margin-top:22px}
+.mobile-list{display:grid;gap:6px;max-height:220px;overflow:auto}
+.mobile-person-row{width:100%;display:flex;align-items:flex-start;gap:10px;padding:10px;background:#1c2923;border:1px solid var(--line);border-radius:7px;text-align:left}
+.mobile-person-row:hover{border-color:#58dfbf66}
+.mobile-user-dot{width:9px;height:9px;flex:0 0 9px;margin:4px 2px 0;border-radius:50%;background:var(--mobile-color);box-shadow:0 0 0 4px #58dfbf22}
+.mobile-user-dot.recording{animation:pulse 1.8s infinite}
+.mobile-person-details{min-width:0;display:grid;gap:3px}
+.mobile-person-details strong{font-size:12px;font-weight:600;color:var(--text);overflow-wrap:anywhere}
+.mobile-person-details small{font-size:12px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+.mobile-note{margin:7px 0 4px}
+.line.mobile-route{height:3px;background:repeating-linear-gradient(90deg,#58dfbf 0 5px,transparent 5px 8px)}
+.dot.person{background:#58dfbf;border:1px solid #effff7;box-shadow:0 0 0 3px #58dfbf33}
+.mobile-person-marker{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:transparent;cursor:pointer}
+.mobile-marker-dot{width:17px;height:17px;border:3px solid #f2fff8;border-radius:50%;background:var(--mobile-color);box-shadow:0 0 0 5px #58dfbf55,0 2px 8px #0009}
+.mobile-person-marker.is-recording .mobile-marker-dot{animation:pulse 1.8s infinite}
+.mobile-photo-marker{display:grid;place-items:center;width:36px;height:36px;border:2px solid #fff;border-radius:11px;background:#b24637;color:#fff;box-shadow:0 2px 9px #15261d88;cursor:pointer}
+.mobile-photo-marker svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mobile-photo-popup{display:flex;flex-direction:column;gap:6px;min-width:180px;color:#25312b}
+.mobile-photo-popup img{display:block;width:min(280px,65vw);max-height:250px;object-fit:contain;border-radius:5px;background:#edf0e8}
+.mobile-photo-popup strong{font-size:14px}
+.mobile-photo-popup small{color:#5b675d;font-size:11px}
+.photo-legend{display:inline-grid;place-items:center;width:16px;height:16px;margin-right:3px;border-radius:4px;background:#b24637;color:white;font-size:12px;font-style:normal}
+.mobile-marker-label{max-width:180px;padding:3px 7px;border:1px solid #58dfbf66;border-radius:5px;background:#10201bf2;color:#f2fff8;font:600 12px 'DM Sans',system-ui,sans-serif;text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px #0007}
