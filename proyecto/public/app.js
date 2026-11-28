@@ -1,4 +1,4 @@
-import {CENTER,FIRE_STATION_ORIGIN,EMPTY,fc,point,line,distance,inBoundary,parseFirms,ellipse,roadsGeoJSON,buildGraph,route} from './core.js';
+import {CENTER,EMPTY,fc,point,line,distance,inBoundary,parseFirms,ellipse,roadsGeoJSON,buildGraph,route} from './core.js';
 import {ageLabel,tickSimulation} from './analysis.js';
 import {TerritoryLayers} from './layers.js';
 import {predictSpread} from './prediction.js';
@@ -6,7 +6,7 @@ import {spreadGeometry} from './spread.js';
 import {installImageryProtocol,IMAGERY_TILES} from './imagery.js';
 import {IncidentWorkspace} from './workspace.js';
 const $=id=>document.getElementById(id);
-const state={mode:'live',fires:EMPTY(),demo:EMPTY(),selected:null,boundary:null,roads:EMPTY(),imports:EMPTY(),blocked:new Set(),origin:[...FIRE_STATION_ORIGIN],weather:null,weatherKey:null,offline:false,busy:false,liveRevision:0,weatherRevision:0,terrain:false,satellite:false,interaction:null,armed:false,audio:null,markers:[],originMarker:null,queryAt:null,feedKind:'none',map:null,ready:false,simulationCounter:0,analysis:null,outsideMask:null,layers:null};
+const state={mode:'live',fires:EMPTY(),demo:EMPTY(),selected:null,boundary:null,roads:EMPTY(),imports:EMPTY(),blocked:new Set(),origin:[...CENTER],weather:null,weatherKey:null,offline:false,busy:false,liveRevision:0,weatherRevision:0,terrain:false,satellite:false,interaction:null,armed:false,audio:null,markers:[],originMarker:null,queryAt:null,feedKind:'none',map:null,ready:false,simulationCounter:0,analysis:null,outsideMask:null,layers:null};
 const mobileState={users:[],markers:new Map(),photos:[],photoMarkers:new Map(),photosVisible:true,refreshing:false};
 const formatDate=value=>new Intl.DateTimeFormat('es-BO',{timeZone:'America/La_Paz',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(value));
 const bearingName=n=>['N','NE','E','SE','S','SO','O','NO'][Math.round(n/45)%8];
@@ -299,7 +299,7 @@ function setupMap(){
   map.addSource('blockable',{type:'geojson',data:allRoads()});map.addLayer({id:'blocked-lines',type:'line',source:'blockable',filter:['in',['get','id'],['literal',[]]],paint:{'line-color':'#c94f48','line-width':5,'line-dasharray':[2,1]}});
   state.layers=new TerritoryLayers({state,getJSON,storage,toast,formatDate});state.layers.mount(map,state.analysis,state.outsideMask);state.workspace?.mount(map);
   const city=document.createElement('div');city.className='city-label';city.textContent='TARIJA';new maplibregl.Marker({element:city}).setLngLat(CENTER).addTo(map);
-  const origin=document.createElement('div');origin.className='origin-pin';origin.title=distance(state.origin,FIRE_STATION_ORIGIN)<1?'Origen de respuesta: Bomberos Voluntarios Guardianes de Sama':'Origen de respuesta personalizado';state.originMarker=new maplibregl.Marker({element:origin}).setLngLat(state.origin).addTo(map);
+  const origin=document.createElement('div');origin.className='origin-pin';origin.title=distance(state.origin,CENTER)<1?'Origen de respuesta: centro de Tarija':'Origen de respuesta personalizado';state.originMarker=new maplibregl.Marker({element:origin}).setLngLat(state.origin).addTo(map);
   renderMarkers();renderBlocks();drawProjection();renderMobileUsers();map.on('click',mapClick);map.on('mousemove',e=>{$('map-coordinate').textContent=coordinate([e.lngLat.lng,e.lngLat.lat]);});
   $('terrain').disabled=false;fitStudy();
  });
